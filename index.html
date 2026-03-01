@@ -1,0 +1,2085 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MotoChain — Blockchain Vehicle Rental</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500;700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* =============================================
+   ROOT VARIABLES & RESET
+   ============================================= */
+:root {
+  --void: #040608;
+  --deep: #080d13;
+  --surface: #0c1520;
+  --raised: #111e2d;
+  --border: #1a3048;
+  --border-bright: #2a5070;
+
+  --amber: #f59e0b;
+  --amber-glow: rgba(245,158,11,0.15);
+  --amber-dim: rgba(245,158,11,0.06);
+  --cyan: #06b6d4;
+  --cyan-glow: rgba(6,182,212,0.12);
+  --green: #10b981;
+  --green-glow: rgba(16,185,129,0.12);
+  --red: #ef4444;
+  --red-glow: rgba(239,68,68,0.12);
+
+  --text-1: #e8f4f8;
+  --text-2: #8ba8bc;
+  --text-3: #4a7090;
+  --text-4: #2a4560;
+
+  --font-display: 'Syne', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-body: 'Instrument Sans', sans-serif;
+
+  --radius: 8px;
+  --radius-lg: 14px;
+  --shadow-card: 0 4px 32px rgba(0,0,0,0.5), 0 1px 0 rgba(255,255,255,0.04) inset;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--void);
+  color: var(--text-1);
+  font-family: var(--font-body);
+  min-height: 100vh;
+  overflow-x: hidden;
+  cursor: default;
+}
+
+/* Ambient background */
+body::before {
+  content: '';
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background:
+    radial-gradient(ellipse 60% 40% at 15% 20%, rgba(245,158,11,0.04) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 60% at 85% 80%, rgba(6,182,212,0.04) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 30% at 50% 50%, rgba(16,185,129,0.02) 0%, transparent 70%);
+  pointer-events: none; z-index: 0;
+}
+
+/* Grid pattern overlay */
+body::after {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    linear-gradient(rgba(26,48,72,0.25) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(26,48,72,0.25) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none; z-index: 0;
+  mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 40%, transparent 100%);
+}
+
+/* =============================================
+   SCROLLBAR
+   ============================================= */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--deep); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border-bright); }
+
+/* =============================================
+   LAYOUT WRAPPER
+   ============================================= */
+#app { position: relative; z-index: 1; min-height: 100vh; }
+
+/* =============================================
+   HEADER / NAV
+   ============================================= */
+header {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(4,6,8,0.92);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(16px) saturate(1.2);
+  padding: 0 24px;
+  height: 64px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+
+.logo-wrap { display: flex; align-items: center; gap: 12px; }
+.logo-icon {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--amber) 0%, #d97706 100%);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  box-shadow: 0 0 20px rgba(245,158,11,0.3);
+}
+.logo-text {
+  font-family: var(--font-display);
+  font-size: 20px; font-weight: 800;
+  letter-spacing: -0.5px;
+  color: var(--text-1);
+}
+.logo-text span { color: var(--amber); }
+
+.nav-center { display: flex; gap: 4px; }
+.nav-btn {
+  padding: 7px 14px;
+  border-radius: 6px;
+  background: none;
+  border: none;
+  color: var(--text-3);
+  font-family: var(--font-body);
+  font-size: 13px; font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.3px;
+}
+.nav-btn:hover { color: var(--text-1); background: rgba(255,255,255,0.05); }
+.nav-btn.active { color: var(--amber); background: var(--amber-dim); border: 1px solid rgba(245,158,11,0.2); }
+
+.nav-right { display: flex; align-items: center; gap: 12px; }
+.chain-badge {
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 10px;
+  background: rgba(16,185,129,0.08);
+  border: 1px solid rgba(16,185,129,0.2);
+  border-radius: 20px;
+  font-family: var(--font-mono);
+  font-size: 10px; color: var(--green);
+  letter-spacing: 0.5px;
+}
+.pulse-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--green);
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.8)} }
+
+.wallet-btn {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 14px;
+  background: var(--amber-dim);
+  border: 1px solid rgba(245,158,11,0.25);
+  border-radius: 8px;
+  color: var(--amber);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.wallet-btn:hover { background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.4); box-shadow: 0 0 16px rgba(245,158,11,0.15); }
+.wallet-avatar {
+  width: 20px; height: 20px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--amber), var(--cyan));
+  flex-shrink: 0;
+}
+
+/* =============================================
+   PAGE SECTIONS (TAB SYSTEM)
+   ============================================= */
+.page { display: none; }
+.page.active { display: block; }
+
+/* =============================================
+   HERO SECTION
+   ============================================= */
+.hero {
+  padding: 80px 24px 60px;
+  max-width: 1200px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+  align-items: center;
+}
+
+.hero-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 5px 12px;
+  background: var(--amber-dim);
+  border: 1px solid rgba(245,158,11,0.2);
+  border-radius: 20px;
+  font-family: var(--font-mono);
+  font-size: 10px; color: var(--amber);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 24px;
+}
+
+.hero-title {
+  font-family: var(--font-display);
+  font-size: clamp(36px, 5vw, 60px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -1.5px;
+  margin-bottom: 20px;
+  color: var(--text-1);
+}
+.hero-title .line2 { color: var(--amber); display: block; }
+
+.hero-desc {
+  font-size: 15px;
+  color: var(--text-2);
+  line-height: 1.7;
+  margin-bottom: 36px;
+  max-width: 480px;
+}
+
+.hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+.btn-primary {
+  padding: 13px 28px;
+  background: var(--amber);
+  color: #000;
+  border: none;
+  border-radius: var(--radius);
+  font-family: var(--font-display);
+  font-size: 14px; font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.3px;
+}
+.btn-primary:hover { background: #d97706; transform: translateY(-1px); box-shadow: 0 8px 24px rgba(245,158,11,0.3); }
+
+.btn-secondary {
+  padding: 13px 28px;
+  background: none;
+  color: var(--text-1);
+  border: 1px solid var(--border-bright);
+  border-radius: var(--radius);
+  font-family: var(--font-body);
+  font-size: 14px; font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-secondary:hover { border-color: var(--amber); color: var(--amber); background: var(--amber-dim); }
+
+/* Stats row */
+.stats-row {
+  display: flex; gap: 32px;
+  margin-top: 48px;
+  padding-top: 32px;
+  border-top: 1px solid var(--border);
+}
+.stat-item {}
+.stat-num {
+  font-family: var(--font-display);
+  font-size: 28px; font-weight: 800;
+  color: var(--amber);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.stat-label { font-size: 12px; color: var(--text-3); letter-spacing: 0.5px; }
+
+/* Hero visual - 3D bike card */
+.hero-visual { position: relative; }
+.bike-showcase {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  box-shadow: var(--shadow-card);
+  position: relative;
+  overflow: hidden;
+}
+.bike-showcase::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--amber), transparent);
+  opacity: 0.6;
+}
+.showcase-label {
+  font-family: var(--font-mono);
+  font-size: 9px; color: var(--text-3);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+.showcase-bike {
+  font-size: 90px;
+  text-align: center;
+  padding: 20px 0;
+  filter: drop-shadow(0 0 30px rgba(245,158,11,0.3));
+  animation: float 4s ease-in-out infinite;
+}
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+
+.showcase-info {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 12px; margin-top: 16px;
+}
+.showcase-chip {
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+.chip-label { font-family: var(--font-mono); font-size: 9px; color: var(--text-3); letter-spacing: 1px; margin-bottom: 4px; text-transform: uppercase; }
+.chip-value { font-family: var(--font-display); font-size: 14px; font-weight: 700; color: var(--text-1); }
+.chip-value.green { color: var(--green); }
+.chip-value.amber { color: var(--amber); }
+.chip-value.cyan { color: var(--cyan); }
+
+.contract-mini {
+  margin-top: 16px;
+  background: rgba(6,182,212,0.05);
+  border: 1px solid rgba(6,182,212,0.15);
+  border-radius: 6px;
+  padding: 12px;
+}
+.contract-mini-label { font-family: var(--font-mono); font-size: 9px; color: var(--cyan); letter-spacing: 1px; margin-bottom: 6px; }
+.contract-mini-addr { font-family: var(--font-mono); font-size: 10px; color: var(--text-2); word-break: break-all; line-height: 1.5; }
+
+/* =============================================
+   SECTION COMMON
+   ============================================= */
+.section-wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px 60px;
+}
+.section-header {
+  margin-bottom: 32px;
+  display: flex; align-items: flex-end; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px;
+}
+.section-title {
+  font-family: var(--font-display);
+  font-size: 24px; font-weight: 800;
+  letter-spacing: -0.5px;
+}
+.section-title span { color: var(--amber); }
+.section-sub { font-size: 13px; color: var(--text-3); margin-top: 4px; }
+
+/* FILTER BAR */
+.filter-bar {
+  display: flex; gap: 8px; flex-wrap: wrap;
+  margin-bottom: 28px;
+}
+.filter-chip {
+  padding: 6px 14px;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  color: var(--text-3);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: var(--font-body);
+}
+.filter-chip:hover { border-color: var(--amber); color: var(--amber); }
+.filter-chip.active { background: var(--amber-dim); border-color: var(--amber); color: var(--amber); }
+
+/* =============================================
+   VEHICLE GRID
+   ============================================= */
+.vehicle-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+.vehicle-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  box-shadow: var(--shadow-card);
+}
+.vehicle-card:hover {
+  border-color: var(--amber);
+  transform: translateY(-4px);
+  box-shadow: 0 20px 48px rgba(0,0,0,0.5), 0 0 24px rgba(245,158,11,0.08);
+}
+.vehicle-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(245,158,11,0.3), transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.vehicle-card:hover::before { opacity: 1; }
+
+.card-image {
+  height: 160px;
+  background: var(--raised);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 80px;
+  position: relative;
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+}
+.card-image::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 60%, rgba(245,158,11,0.08) 0%, transparent 70%);
+}
+.card-emoji { filter: drop-shadow(0 4px 16px rgba(245,158,11,0.25)); z-index: 1; transition: transform 0.3s; }
+.vehicle-card:hover .card-emoji { transform: scale(1.08); }
+
+.card-badge {
+  position: absolute; top: 12px; right: 12px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 9px; letter-spacing: 1px;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+.badge-available { background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.3); color: var(--green); }
+.badge-rented { background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.3); color: var(--red); }
+.badge-pending { background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.3); color: var(--amber); }
+
+.card-type-badge {
+  position: absolute; top: 12px; left: 12px;
+  padding: 3px 8px;
+  background: rgba(0,0,0,0.6);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 9px; color: var(--text-2);
+}
+
+.card-body { padding: 18px; }
+.card-name {
+  font-family: var(--font-display);
+  font-size: 17px; font-weight: 700;
+  color: var(--text-1);
+  margin-bottom: 4px;
+  letter-spacing: -0.3px;
+}
+.card-plate {
+  font-family: var(--font-mono);
+  font-size: 11px; color: var(--text-3);
+  margin-bottom: 14px;
+}
+
+.card-specs {
+  display: flex; gap: 16px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.spec-item { display: flex; align-items: center; gap: 5px; }
+.spec-icon { font-size: 13px; }
+.spec-text { font-size: 12px; color: var(--text-2); }
+
+.card-footer {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.price-wrap {}
+.price-label { font-size: 10px; color: var(--text-3); letter-spacing: 0.5px; margin-bottom: 2px; }
+.price-main {
+  font-family: var(--font-display);
+  font-size: 20px; font-weight: 800;
+  color: var(--amber);
+  line-height: 1;
+}
+.price-unit { font-size: 11px; color: var(--text-3); margin-left: 3px; }
+
+.card-rating {
+  display: flex; align-items: center; gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px; color: var(--amber);
+}
+
+/* =============================================
+   RENTAL MODAL
+   ============================================= */
+.modal-overlay {
+  display: none;
+  position: fixed; inset: 0; z-index: 500;
+  background: rgba(4,6,8,0.85);
+  backdrop-filter: blur(8px);
+  align-items: center; justify-content: center;
+  padding: 16px;
+}
+.modal-overlay.show { display: flex; }
+
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  width: 100%; max-width: 560px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 32px 80px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,255,255,0.04);
+  animation: modalIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+@keyframes modalIn { from{opacity:0;transform:translateY(16px) scale(0.98)} to{opacity:1;transform:none} }
+
+.modal-header {
+  padding: 24px 24px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 16px;
+}
+.modal-title {
+  font-family: var(--font-display);
+  font-size: 18px; font-weight: 700;
+  letter-spacing: -0.3px;
+}
+.modal-sub { font-size: 12px; color: var(--text-3); margin-top: 3px; font-family: var(--font-mono); }
+
+.modal-close {
+  width: 32px; height: 32px;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-2);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+.modal-close:hover { border-color: var(--red); color: var(--red); }
+
+.modal-body { padding: 24px; }
+.modal-footer { padding: 20px 24px 24px; border-top: 1px solid var(--border); display: flex; gap: 10px; }
+
+/* Form elements */
+.form-group { margin-bottom: 16px; }
+.form-label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10px; color: var(--text-3);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 7px;
+}
+.form-input, .form-select {
+  width: 100%;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 11px 14px;
+  color: var(--text-1);
+  font-family: var(--font-body);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+  appearance: none;
+}
+.form-input:focus, .form-select:focus { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(245,158,11,0.08); }
+.form-input::placeholder { color: var(--text-4); }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* Cost breakdown */
+.cost-breakdown {
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.breakdown-header {
+  padding: 12px 16px;
+  background: rgba(245,158,11,0.05);
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 10px; color: var(--amber);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+.breakdown-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 16px;
+  border-bottom: 1px solid rgba(26,48,72,0.5);
+}
+.breakdown-row:last-child { border-bottom: none; }
+.breakdown-row.total {
+  background: rgba(245,158,11,0.04);
+  border-top: 1px solid var(--border);
+}
+.breakdown-key { font-size: 13px; color: var(--text-2); }
+.breakdown-val { font-family: var(--font-mono); font-size: 13px; color: var(--text-1); }
+.breakdown-row.total .breakdown-key { font-weight: 600; color: var(--text-1); }
+.breakdown-row.total .breakdown-val { color: var(--amber); font-size: 15px; font-weight: 700; }
+
+/* Smart contract display in modal */
+.contract-display {
+  background: rgba(6,182,212,0.04);
+  border: 1px solid rgba(6,182,212,0.15);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+.contract-display-title {
+  font-family: var(--font-mono);
+  font-size: 10px; color: var(--cyan);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.contract-code {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-2);
+  line-height: 1.8;
+}
+.contract-code .kw { color: var(--cyan); }
+.contract-code .fn { color: var(--amber); }
+.contract-code .val { color: var(--green); }
+.contract-code .cm { color: var(--text-4); }
+
+/* Full-width button */
+.btn-full {
+  width: 100%;
+  padding: 13px;
+  border-radius: var(--radius);
+  font-family: var(--font-display);
+  font-size: 14px; font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.3px;
+  border: none;
+}
+.btn-full.primary {
+  background: var(--amber);
+  color: #000;
+}
+.btn-full.primary:hover { background: #d97706; box-shadow: 0 6px 20px rgba(245,158,11,0.25); }
+.btn-full.outline {
+  background: none;
+  color: var(--text-1);
+  border: 1px solid var(--border);
+}
+.btn-full.outline:hover { border-color: var(--text-2); }
+.btn-full.danger {
+  background: rgba(239,68,68,0.1);
+  color: var(--red);
+  border: 1px solid rgba(239,68,68,0.2);
+}
+.btn-full.danger:hover { background: rgba(239,68,68,0.15); }
+
+/* =============================================
+   DASHBOARD / MY RENTALS
+   ============================================= */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 20px;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+.panel-head {
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.panel-title-sm {
+  font-family: var(--font-display);
+  font-size: 14px; font-weight: 700;
+  color: var(--text-1);
+}
+.panel-badge {
+  padding: 3px 8px;
+  border-radius: 12px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  background: var(--amber-dim);
+  border: 1px solid rgba(245,158,11,0.2);
+  color: var(--amber);
+}
+
+.rental-list { padding: 8px 0; }
+.rental-item {
+  padding: 14px 20px;
+  border-bottom: 1px solid rgba(26,48,72,0.5);
+  display: flex; align-items: center; gap: 14px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.rental-item:last-child { border-bottom: none; }
+.rental-item:hover { background: rgba(255,255,255,0.02); }
+
+.rental-emoji { font-size: 32px; flex-shrink: 0; }
+.rental-info { flex: 1; min-width: 0; }
+.rental-name {
+  font-family: var(--font-display);
+  font-size: 14px; font-weight: 700;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.rental-meta {
+  display: flex; gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 10px; color: var(--text-3);
+  margin-top: 3px; flex-wrap: wrap;
+}
+.rental-status {
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  white-space: nowrap;
+}
+.status-active { background: rgba(16,185,129,0.1); color: var(--green); border: 1px solid rgba(16,185,129,0.2); }
+.status-completed { background: rgba(6,182,212,0.1); color: var(--cyan); border: 1px solid rgba(6,182,212,0.2); }
+.status-cancelled { background: rgba(239,68,68,0.1); color: var(--red); border: 1px solid rgba(239,68,68,0.2); }
+.status-pending { background: rgba(245,158,11,0.1); color: var(--amber); border: 1px solid rgba(245,158,11,0.2); }
+
+.rental-amount {
+  font-family: var(--font-mono);
+  font-size: 13px; color: var(--amber);
+  font-weight: 700;
+  text-align: right;
+}
+
+/* Metric cards */
+.metrics-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 16px;
+}
+.metric-card {
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+}
+.metric-label { font-family: var(--font-mono); font-size: 9px; color: var(--text-3); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; }
+.metric-value {
+  font-family: var(--font-display);
+  font-size: 22px; font-weight: 800;
+  line-height: 1;
+}
+.metric-value.amber { color: var(--amber); }
+.metric-value.green { color: var(--green); }
+.metric-value.cyan { color: var(--cyan); }
+
+/* =============================================
+   BLOCKCHAIN EXPLORER
+   ============================================= */
+.tx-grid { display: flex; flex-direction: column; gap: 10px; }
+.tx-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  display: flex; align-items: center; gap: 16px;
+  animation: slideIn 0.4s ease;
+  transition: border-color 0.2s;
+}
+.tx-card:hover { border-color: var(--border-bright); }
+@keyframes slideIn { from{opacity:0;transform:translateY(-8px)} to{opacity:1;transform:none} }
+
+.tx-type-icon {
+  width: 38px; height: 38px;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.tx-deploy { background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.2); }
+.tx-rent { background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.2); }
+.tx-return { background: rgba(6,182,212,0.1); border: 1px solid rgba(6,182,212,0.2); }
+.tx-payment { background: rgba(139,92,246,0.1); border: 1px solid rgba(139,92,246,0.2); }
+.tx-cancel { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.2); }
+
+.tx-info { flex: 1; min-width: 0; }
+.tx-action { font-size: 13px; font-weight: 600; color: var(--text-1); margin-bottom: 3px; }
+.tx-hash {
+  font-family: var(--font-mono);
+  font-size: 10px; color: var(--text-3);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.tx-right { text-align: right; flex-shrink: 0; }
+.tx-value {
+  font-family: var(--font-mono);
+  font-size: 12px; color: var(--amber);
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.tx-time { font-family: var(--font-mono); font-size: 10px; color: var(--text-4); }
+.tx-confirm {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 9px; color: var(--green);
+  margin-top: 4px;
+}
+
+/* =============================================
+   SMART CONTRACT VIEWER
+   ============================================= */
+.contract-viewer {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+}
+
+.contract-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+.contract-tab {
+  padding: 12px 20px;
+  background: none;
+  border: none;
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+  letter-spacing: 0.5px;
+  border-bottom: 2px solid transparent;
+  position: relative;
+  top: 1px;
+}
+.contract-tab:hover { color: var(--text-1); }
+.contract-tab.active { color: var(--amber); border-bottom-color: var(--amber); }
+
+.contract-content { padding: 24px; }
+.code-block {
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.8;
+  overflow-x: auto;
+  color: var(--text-2);
+}
+.code-block .kw { color: #a78bfa; }
+.code-block .fn { color: var(--amber); }
+.code-block .type { color: var(--cyan); }
+.code-block .val { color: var(--green); }
+.code-block .cm { color: var(--text-4); font-style: italic; }
+.code-block .str { color: #fb7185; }
+.code-block .ln { color: var(--text-4); margin-right: 16px; user-select: none; }
+
+/* Function cards */
+.fn-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.fn-card {
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  transition: border-color 0.2s;
+}
+.fn-card:hover { border-color: var(--amber); }
+.fn-name {
+  font-family: var(--font-mono);
+  font-size: 13px; color: var(--amber);
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.fn-params { font-family: var(--font-mono); font-size: 10px; color: var(--text-3); line-height: 1.7; }
+.fn-params .param-type { color: var(--cyan); }
+.fn-visibility {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+.fn-public { background: rgba(16,185,129,0.1); color: var(--green); border: 1px solid rgba(16,185,129,0.2); }
+.fn-view { background: rgba(6,182,212,0.1); color: var(--cyan); border: 1px solid rgba(6,182,212,0.2); }
+.fn-payable { background: rgba(245,158,11,0.1); color: var(--amber); border: 1px solid rgba(245,158,11,0.2); }
+
+/* =============================================
+   LIVE STATS TICKER
+   ============================================= */
+.stats-ticker {
+  background: var(--deep);
+  border-bottom: 1px solid var(--border);
+  padding: 8px 0;
+  overflow: hidden;
+}
+.ticker-inner {
+  display: flex;
+  animation: ticker 30s linear infinite;
+  white-space: nowrap;
+}
+.ticker-item {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 0 32px;
+  font-family: var(--font-mono);
+  font-size: 11px; color: var(--text-3);
+  border-right: 1px solid var(--border);
+}
+.ticker-item .ticker-label { color: var(--text-4); }
+.ticker-item .ticker-value { color: var(--text-1); }
+.ticker-item .ticker-up { color: var(--green); }
+@keyframes ticker { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+
+/* =============================================
+   CHAIN MONITOR SIDEBAR
+   ============================================= */
+.chain-monitor {
+  position: fixed;
+  right: 0; top: 64px; bottom: 0;
+  width: 240px;
+  background: var(--deep);
+  border-left: 1px solid var(--border);
+  z-index: 50;
+  display: flex; flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.chain-monitor.open { transform: translateX(0); }
+.monitor-head {
+  padding: 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.monitor-title { font-family: var(--font-mono); font-size: 10px; color: var(--cyan); letter-spacing: 2px; text-transform: uppercase; }
+.monitor-body { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+
+.monitor-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px;
+  animation: fadeUp 0.4s ease;
+}
+@keyframes fadeUp { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:none} }
+.monitor-block-num { font-family: var(--font-mono); font-size: 9px; color: var(--amber); letter-spacing: 1px; margin-bottom: 6px; }
+.monitor-block-row { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 9px; margin-bottom: 3px; }
+.monitor-block-row .k { color: var(--text-4); }
+.monitor-block-row .v { color: var(--text-2); }
+
+/* =============================================
+   TOAST NOTIFICATIONS
+   ============================================= */
+.toast-container {
+  position: fixed;
+  bottom: 24px; right: 24px;
+  z-index: 999;
+  display: flex; flex-direction: column; gap: 8px;
+  pointer-events: none;
+}
+.toast {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  display: flex; align-items: center; gap: 12px;
+  max-width: 320px;
+  pointer-events: auto;
+  animation: toastIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+}
+@keyframes toastIn { from{opacity:0;transform:translateX(20px)} to{opacity:1;transform:none} }
+.toast-icon { font-size: 18px; flex-shrink: 0; }
+.toast-text { flex: 1; }
+.toast-title { font-size: 13px; font-weight: 600; color: var(--text-1); }
+.toast-desc { font-family: var(--font-mono); font-size: 10px; color: var(--text-3); margin-top: 2px; }
+.toast.success { border-color: rgba(16,185,129,0.3); }
+.toast.error { border-color: rgba(239,68,68,0.3); }
+.toast.info { border-color: rgba(6,182,212,0.3); }
+.toast.warning { border-color: rgba(245,158,11,0.3); }
+
+/* =============================================
+   OPNET MCP INDICATOR
+   ============================================= */
+.opnet-bar {
+  background: linear-gradient(90deg, rgba(6,182,212,0.08) 0%, rgba(245,158,11,0.08) 100%);
+  border-bottom: 1px solid var(--border);
+  padding: 6px 24px;
+  display: flex; align-items: center; justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+.opnet-left { display: flex; align-items: center; gap: 20px; }
+.opnet-item { display: flex; align-items: center; gap: 6px; color: var(--text-3); }
+.opnet-item .dot-cyan { width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); animation: pulse 2s infinite; }
+.opnet-item .dot-amber { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); animation: pulse 2.5s infinite; }
+.opnet-item .v { color: var(--text-1); margin-left: 2px; }
+.opnet-mcp-badge {
+  display: flex; align-items: center; gap: 6px;
+  padding: 4px 10px;
+  background: rgba(6,182,212,0.06);
+  border: 1px solid rgba(6,182,212,0.2);
+  border-radius: 20px;
+  color: var(--cyan);
+  font-size: 9px; letter-spacing: 1px;
+}
+
+/* =============================================
+   RESPONSIVE
+   ============================================= */
+@media (max-width: 900px) {
+  .hero { grid-template-columns: 1fr; gap: 32px; }
+  .hero-visual { display: none; }
+  .dashboard-grid { grid-template-columns: 1fr; }
+  .nav-center { display: none; }
+  .stats-row { gap: 20px; }
+}
+@media (max-width: 600px) {
+  .form-row { grid-template-columns: 1fr; }
+  .metrics-grid { grid-template-columns: 1fr 1fr; }
+  .vehicle-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- OPNET MCP Status Bar -->
+  <div class="opnet-bar">
+    <div class="opnet-left">
+      <div class="opnet-item"><div class="dot-cyan"></div> OPNET L2 <span class="v" id="blockNum">Block #2,847,319</span></div>
+      <div class="opnet-item"><div class="dot-amber"></div> Gas <span class="v" id="gasVal">1.8 Gwei</span></div>
+      <div class="opnet-item">TPS <span class="v" id="tpsVal">1,243</span></div>
+      <div class="opnet-item">Finality <span class="v">~2s</span></div>
+    </div>
+    <div class="opnet-mcp-badge">⬡ OPNET MCP AGENT · ai.opnet.org/mcp</div>
+  </div>
+
+  <!-- Ticker -->
+  <div class="stats-ticker">
+    <div class="ticker-inner" id="tickerInner">
+      <!-- Filled by JS -->
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-wrap">
+      <div class="logo-icon">🏍</div>
+      <div class="logo-text">Moto<span>Chain</span></div>
+    </div>
+    <nav class="nav-center">
+      <button class="nav-btn active" onclick="switchPage('home')">Beranda</button>
+      <button class="nav-btn" onclick="switchPage('fleet')">Armada</button>
+      <button class="nav-btn" onclick="switchPage('dashboard')">Dashboard</button>
+      <button class="nav-btn" onclick="switchPage('explorer')">Blockchain</button>
+      <button class="nav-btn" onclick="switchPage('contract')">Smart Contract</button>
+    </nav>
+    <div class="nav-right">
+      <div class="chain-badge"><div class="pulse-dot"></div> CONNECTED</div>
+      <div class="wallet-btn" onclick="showWalletInfo()">
+        <div class="wallet-avatar"></div>
+        <span id="walletAddr">0x9b2f...3e88</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== PAGE: HOME ==================== -->
+  <div class="page active" id="page-home">
+    <div class="hero">
+      <div class="hero-left">
+        <div class="hero-eyebrow">⬡ Powered by OPNET MCP · Bitcoin L2</div>
+        <h1 class="hero-title">
+          Sewa Kendaraan
+          <span class="line2">Tanpa Perantara</span>
+        </h1>
+        <p class="hero-desc">
+          Platform sewa kendaraan bermotor pertama di Indonesia berbasis smart contract on-chain.
+          Proses transparan, pembayaran BTC otomatis, tanpa deposit ribet — semua terverifikasi di blockchain.
+        </p>
+        <div class="hero-actions">
+          <button class="btn-primary" onclick="switchPage('fleet')">🏍 Lihat Armada</button>
+          <button class="btn-secondary" onclick="switchPage('contract')">⬡ Smart Contract</button>
+        </div>
+        <div class="stats-row">
+          <div class="stat-item"><div class="stat-num" id="statVehicles">47</div><div class="stat-label">Kendaraan Aktif</div></div>
+          <div class="stat-item"><div class="stat-num" id="statRentals">1,284</div><div class="stat-label">Total Sewa</div></div>
+          <div class="stat-item"><div class="stat-num">BTC</div><div class="stat-label">Mata Uang</div></div>
+          <div class="stat-item"><div class="stat-num">OPNET</div><div class="stat-label">Jaringan</div></div>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <div class="bike-showcase">
+          <div class="showcase-label">🟠 FEATURED VEHICLE · OPNET VERIFIED</div>
+          <div class="showcase-bike">🏍️</div>
+          <div class="showcase-info">
+            <div class="showcase-chip">
+              <div class="chip-label">Nama</div>
+              <div class="chip-value">Honda ADV 160</div>
+            </div>
+            <div class="showcase-chip">
+              <div class="chip-label">Status</div>
+              <div class="chip-value green">● Tersedia</div>
+            </div>
+            <div class="showcase-chip">
+              <div class="chip-label">Harga / Hari</div>
+              <div class="chip-value amber">0.00042 BTC</div>
+            </div>
+            <div class="showcase-chip">
+              <div class="chip-label">Deposit (escrow)</div>
+              <div class="chip-value cyan">0.001 BTC</div>
+            </div>
+          </div>
+          <div class="contract-mini">
+            <div class="contract-mini-label">⬡ Contract Address</div>
+            <div class="contract-mini-addr" id="featuredContract">Menghubungkan ke OPNET MCP...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- How it works -->
+    <div class="section-wrap" style="padding-top:0">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Cara Kerja <span>MotoChain</span></div>
+          <div class="section-sub">4 langkah mudah, sepenuhnya on-chain via OPNET smart contract</div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px">
+        <div class="panel" style="padding:24px;text-align:center">
+          <div style="font-size:40px;margin-bottom:14px">🔗</div>
+          <div style="font-family:var(--font-display);font-weight:700;margin-bottom:8px;font-size:15px">1. Connect Wallet</div>
+          <div style="font-size:13px;color:var(--text-2);line-height:1.6">Hubungkan wallet Bitcoin Anda. OPNET MCP Agent memverifikasi identitas on-chain.</div>
+        </div>
+        <div class="panel" style="padding:24px;text-align:center">
+          <div style="font-size:40px;margin-bottom:14px">🏍️</div>
+          <div style="font-family:var(--font-display);font-weight:700;margin-bottom:8px;font-size:15px">2. Pilih Kendaraan</div>
+          <div style="font-size:13px;color:var(--text-2);line-height:1.6">Browse armada, pilih tanggal & durasi. Harga & ketersediaan real-time dari blockchain.</div>
+        </div>
+        <div class="panel" style="padding:24px;text-align:center">
+          <div style="font-size:40px;margin-bottom:14px">⬡</div>
+          <div style="font-family:var(--font-display);font-weight:700;margin-bottom:8px;font-size:15px">3. Deploy Contract</div>
+          <div style="font-size:13px;color:var(--text-2);line-height:1.6">Smart contract deploy otomatis. BTC dikunci dalam escrow — aman tanpa pihak ketiga.</div>
+        </div>
+        <div class="panel" style="padding:24px;text-align:center">
+          <div style="font-size:40px;margin-bottom:14px">✅</div>
+          <div style="font-family:var(--font-display);font-weight:700;margin-bottom:8px;font-size:15px">4. Return & Settle</div>
+          <div style="font-size:13px;color:var(--text-2);line-height:1.6">Kembalikan kendaraan, smart contract auto-release deposit. Riwayat tersimpan on-chain selamanya.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PAGE: FLEET ==================== -->
+  <div class="page" id="page-fleet">
+    <div class="section-wrap" style="padding-top:32px">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Armada <span>Kendaraan</span></div>
+          <div class="section-sub">Semua kendaraan terverifikasi NFT on-chain di jaringan OPNET</div>
+        </div>
+        <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-3)" id="fleetCount">47 kendaraan tersedia</div>
+      </div>
+      <div class="filter-bar" id="filterBar">
+        <button class="filter-chip active" onclick="filterVehicles('all',this)">Semua</button>
+        <button class="filter-chip" onclick="filterVehicles('motor',this)">🏍️ Motor</button>
+        <button class="filter-chip" onclick="filterVehicles('matic',this)">🛵 Matic</button>
+        <button class="filter-chip" onclick="filterVehicles('sport',this)">🏎️ Sport</button>
+        <button class="filter-chip" onclick="filterVehicles('adventure',this)">🧭 Adventure</button>
+        <button class="filter-chip" onclick="filterVehicles('available',this)">✅ Tersedia</button>
+      </div>
+      <div class="vehicle-grid" id="vehicleGrid"></div>
+    </div>
+  </div>
+
+  <!-- ==================== PAGE: DASHBOARD ==================== -->
+  <div class="page" id="page-dashboard">
+    <div class="section-wrap" style="padding-top:32px">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Dashboard <span>Saya</span></div>
+          <div class="section-sub">Pantau semua penyewaan dan kontrak aktif</div>
+        </div>
+      </div>
+      <div class="metrics-grid" style="margin-bottom:20px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px">
+        <div class="metric-card">
+          <div class="metric-label">Total Sewa</div>
+          <div class="metric-value amber" id="myTotalRentals">0</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Aktif Sekarang</div>
+          <div class="metric-value green" id="myActiveRentals">0</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Total Dibayar</div>
+          <div class="metric-value cyan" id="myTotalPaid">0 BTC</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Deposit Terkunci</div>
+          <div class="metric-value" style="color:#a78bfa" id="myDeposit">0 BTC</div>
+        </div>
+      </div>
+      <div class="dashboard-grid">
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title-sm">Riwayat Penyewaan</div>
+            <div class="panel-badge" id="rentalCountBadge">0</div>
+          </div>
+          <div class="rental-list" id="rentalList">
+            <div style="padding:40px;text-align:center;color:var(--text-4);font-family:var(--font-mono);font-size:12px">
+              Belum ada riwayat penyewaan.<br>Mulai sewa kendaraan pertama Anda!
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title-sm">Kontrak Aktif</div>
+          </div>
+          <div style="padding:16px;display:flex;flex-direction:column;gap:10px" id="activeContracts">
+            <div style="color:var(--text-4);font-family:var(--font-mono);font-size:11px;text-align:center;padding:20px">Tidak ada kontrak aktif</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PAGE: BLOCKCHAIN EXPLORER ==================== -->
+  <div class="page" id="page-explorer">
+    <div class="section-wrap" style="padding-top:32px">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Blockchain <span>Explorer</span></div>
+          <div class="section-sub">Live transaction feed dari OPNET L2 network</div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <div style="font-family:var(--font-mono);font-size:10px;color:var(--text-3)">TX Count:</div>
+          <div style="font-family:var(--font-mono);font-size:14px;color:var(--amber);font-weight:700" id="txTotalCount">0</div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 280px;gap:20px">
+        <div>
+          <div class="tx-grid" id="txGrid">
+            <div style="color:var(--text-4);font-family:var(--font-mono);font-size:12px;text-align:center;padding:40px">
+              Menunggu transaksi...
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <!-- Block monitor -->
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title-sm" style="font-family:var(--font-mono);font-size:10px">LATEST BLOCKS</div>
+            </div>
+            <div id="blockMonitor" style="padding:12px;display:flex;flex-direction:column;gap:8px"></div>
+          </div>
+          <!-- Network stats -->
+          <div class="panel">
+            <div class="panel-head"><div class="panel-title-sm" style="font-family:var(--font-mono);font-size:10px">NETWORK STATS</div></div>
+            <div style="padding:14px;display:flex;flex-direction:column;gap:10px">
+              <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:11px">
+                <span style="color:var(--text-3)">Network</span><span style="color:var(--text-1)">OPNET L2</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:11px">
+                <span style="color:var(--text-3)">Base Chain</span><span style="color:var(--amber)">Bitcoin</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:11px">
+                <span style="color:var(--text-3)">Avg Block</span><span style="color:var(--text-1)">2.1s</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:11px">
+                <span style="color:var(--text-3)">TPS</span><span id="statTps" style="color:var(--green)">1,243</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:11px">
+                <span style="color:var(--text-3)">Gas Price</span><span id="statGas" style="color:var(--text-1)">1.8 Gwei</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:11px">
+                <span style="color:var(--text-3)">MCP Agent</span><span style="color:var(--cyan)">ACTIVE</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PAGE: SMART CONTRACT ==================== -->
+  <div class="page" id="page-contract">
+    <div class="section-wrap" style="padding-top:32px">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Smart <span>Contract</span></div>
+          <div class="section-sub">MotoChain Rental Contract · Deployed on OPNET L2 via ai.opnet.org/mcp</div>
+        </div>
+      </div>
+      <div class="contract-viewer">
+        <div class="contract-tabs">
+          <button class="contract-tab active" onclick="switchContractTab('code',this)">Solidity Code</button>
+          <button class="contract-tab" onclick="switchContractTab('abi',this)">ABI / Functions</button>
+          <button class="contract-tab" onclick="switchContractTab('deploy',this)">Deploy Info</button>
+          <button class="contract-tab" onclick="switchContractTab('events',this)">Events</button>
+        </div>
+        <div class="contract-content" id="contractContent"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== RENTAL MODAL ==================== -->
+  <div class="modal-overlay" id="rentalModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title" id="modalTitle">Sewa Kendaraan</div>
+          <div class="modal-sub" id="modalSub">Deploy smart contract & lock BTC escrow</div>
+        </div>
+        <button class="modal-close" onclick="closeModal('rentalModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row" style="margin-bottom:16px">
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">Tanggal Mulai</label>
+            <input class="form-input" type="date" id="startDate">
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">Tanggal Selesai</label>
+            <input class="form-input" type="date" id="endDate">
+          </div>
+        </div>
+        <div class="form-row" style="margin-bottom:16px">
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">Nama Penyewa</label>
+            <input class="form-input" type="text" id="renterName" placeholder="Nama lengkap">
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">No. HP</label>
+            <input class="form-input" type="text" id="renterPhone" placeholder="08xxxxxxxxx">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tujuan Perjalanan</label>
+          <input class="form-input" type="text" id="renterDest" placeholder="Contoh: Bromo, Malang Kota, dll.">
+        </div>
+
+        <div class="cost-breakdown" id="costBreakdown">
+          <div class="breakdown-header">⬡ KALKULASI BIAYA</div>
+          <div class="breakdown-row"><span class="breakdown-key">Harga sewa / hari</span><span class="breakdown-val" id="bkDailyRate">—</span></div>
+          <div class="breakdown-row"><span class="breakdown-key">Durasi</span><span class="breakdown-val" id="bkDays">— hari</span></div>
+          <div class="breakdown-row"><span class="breakdown-key">Biaya sewa</span><span class="breakdown-val" id="bkRentalFee">—</span></div>
+          <div class="breakdown-row"><span class="breakdown-key">Deposit escrow (dikembalikan)</span><span class="breakdown-val" id="bkDeposit">—</span></div>
+          <div class="breakdown-row"><span class="breakdown-key">Gas fee (est.)</span><span class="breakdown-val" id="bkGas">~0.000002 BTC</span></div>
+          <div class="breakdown-row total"><span class="breakdown-key">Total dibayar</span><span class="breakdown-val" id="bkTotal">—</span></div>
+        </div>
+
+        <div class="contract-display">
+          <div class="contract-display-title">⬡ SMART CONTRACT YANG AKAN DIDEPLOY</div>
+          <div class="contract-code" id="modalContractCode"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-full primary" onclick="confirmRental()">⬡ Deploy Contract & Bayar BTC</button>
+        <button class="btn-full outline" onclick="closeModal('rentalModal')">Batal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== RETURN MODAL ==================== -->
+  <div class="modal-overlay" id="returnModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">Kembalikan Kendaraan</div>
+          <div class="modal-sub">Smart contract akan auto-settle saat konfirmasi</div>
+        </div>
+        <button class="modal-close" onclick="closeModal('returnModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="contract-display">
+          <div class="contract-display-title">⬡ SETTLEMENT CALCULATION</div>
+          <div id="returnDetails" class="contract-code"></div>
+        </div>
+        <div class="cost-breakdown">
+          <div class="breakdown-header">⬡ RINCIAN PEMBAYARAN</div>
+          <div class="breakdown-row"><span class="breakdown-key">Biaya sewa (dibayar)</span><span class="breakdown-val" id="retRentalFee">—</span></div>
+          <div class="breakdown-row"><span class="breakdown-key">Deposit dikembalikan</span><span class="breakdown-val" id="retDeposit" style="color:var(--green)">—</span></div>
+          <div class="breakdown-row"><span class="breakdown-key">Status kontrak</span><span class="breakdown-val" style="color:var(--green)">SETTLED ✓</span></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-full primary" onclick="confirmReturn()" id="confirmReturnBtn">✓ Konfirmasi Pengembalian</button>
+        <button class="btn-full outline" onclick="closeModal('returnModal')">Batal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div class="toast-container" id="toastContainer"></div>
+
+</div><!-- #app -->
+
+<script>
+// =============================================
+// STATE
+// =============================================
+let blockNumber = 2847319;
+let walletBalance = 0.5420;
+let myRentals = [];
+let allTxs = [];
+let currentVehicle = null;
+let currentReturnRental = null;
+let activeFilter = 'all';
+
+// =============================================
+// VEHICLE DATA
+// =============================================
+const vehicles = [
+  { id:'v001', name:'Honda ADV 160', type:'adventure', emoji:'🏍️', plate:'N 4823 ZK', cc:'160cc', year:'2023', status:'available', pricePerDay:0.00042, deposit:0.001, rating:4.8, fuel:'Pertalite', km:'3.200 km', color:'Gunmetal Gray' },
+  { id:'v002', name:'Yamaha NMAX 160', type:'matic', emoji:'🛵', plate:'N 5571 AK', cc:'155cc', year:'2023', status:'available', pricePerDay:0.00038, deposit:0.0009, rating:4.7, fuel:'Pertalite', km:'5.100 km', color:'Matte Black' },
+  { id:'v003', name:'Honda CB150R', type:'sport', emoji:'🏎️', plate:'N 2291 BZ', cc:'150cc', year:'2022', status:'rented', pricePerDay:0.00045, deposit:0.001, rating:4.9, fuel:'Pertamax', km:'8.700 km', color:'Racing Red' },
+  { id:'v004', name:'Kawasaki KLX 150', type:'adventure', emoji:'🚵', plate:'N 8832 MK', cc:'150cc', year:'2022', status:'available', pricePerDay:0.00050, deposit:0.0012, rating:4.6, fuel:'Pertamax', km:'12.300 km', color:'Lime Green' },
+  { id:'v005', name:'Honda Beat', type:'matic', emoji:'🛵', plate:'N 1174 LK', cc:'110cc', year:'2024', status:'available', pricePerDay:0.00025, deposit:0.0006, rating:4.5, fuel:'Pertalite', km:'1.800 km', color:'Candy Blue' },
+  { id:'v006', name:'Yamaha MT-15', type:'sport', emoji:'🏍️', plate:'N 6654 FK', cc:'155cc', year:'2023', status:'available', pricePerDay:0.00052, deposit:0.0013, rating:4.9, fuel:'Pertamax', km:'4.500 km', color:'Cyber Yellow' },
+  { id:'v007', name:'Honda Scoopy', type:'matic', emoji:'🛵', plate:'N 3382 PK', cc:'110cc', year:'2023', status:'available', pricePerDay:0.00022, deposit:0.0005, rating:4.4, fuel:'Pertalite', km:'6.200 km', color:'Pastel Pink' },
+  { id:'v008', name:'Royal Enfield Meteor', type:'adventure', emoji:'🏍️', plate:'N 9921 QK', cc:'350cc', year:'2022', status:'available', pricePerDay:0.00080, deposit:0.002, rating:5.0, fuel:'Pertamax', km:'9.800 km', color:'Fireball Orange' },
+  { id:'v009', name:'Honda Vario 160', type:'matic', emoji:'🛵', plate:'N 7743 RK', cc:'160cc', year:'2024', status:'rented', pricePerDay:0.00035, deposit:0.0008, rating:4.6, fuel:'Pertalite', km:'2.100 km', color:'Pearl White' },
+  { id:'v010', name:'Yamaha R15 V4', type:'sport', emoji:'🏎️', plate:'N 4450 SK', cc:'155cc', year:'2023', status:'available', pricePerDay:0.00060, deposit:0.0015, rating:4.8, fuel:'Pertamax', km:'7.300 km', color:'GP Livery Blue' },
+  { id:'v011', name:'Honda PCX 160', type:'matic', emoji:'🛵', plate:'N 5560 TK', cc:'160cc', year:'2023', status:'available', pricePerDay:0.00040, deposit:0.001, rating:4.7, fuel:'Pertalite', km:'3.900 km', color:'Pearl Morion Black' },
+  { id:'v012', name:'Kawasaki Ninja 250', type:'sport', emoji:'🏎️', plate:'N 1133 UK', cc:'249cc', year:'2022', status:'available', pricePerDay:0.00070, deposit:0.0018, rating:4.9, fuel:'Pertamax', km:'11.400 km', color:'Lime Green' },
+];
+
+// =============================================
+// NAVIGATION
+// =============================================
+function switchPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  const navBtns = document.querySelectorAll('.nav-btn');
+  const pages = ['home','fleet','dashboard','explorer','contract'];
+  const idx = pages.indexOf(page);
+  if (idx >= 0) navBtns[idx].classList.add('active');
+
+  if (page === 'fleet') renderVehicles();
+  if (page === 'dashboard') renderDashboard();
+  if (page === 'explorer') renderExplorer();
+  if (page === 'contract') renderContractPage('code', null);
+}
+
+// =============================================
+// VEHICLE RENDERING
+// =============================================
+function renderVehicles(filter) {
+  if (filter) activeFilter = filter;
+  const grid = document.getElementById('vehicleGrid');
+  let filtered = vehicles;
+  if (activeFilter !== 'all') {
+    if (activeFilter === 'available') filtered = vehicles.filter(v => v.status === 'available');
+    else filtered = vehicles.filter(v => v.type === activeFilter);
+  }
+  document.getElementById('fleetCount').textContent = filtered.length + ' kendaraan';
+  grid.innerHTML = filtered.map(v => `
+    <div class="vehicle-card" onclick="openRentalModal('${v.id}')">
+      <div class="card-image">
+        <span class="card-emoji">${v.emoji}</span>
+        <div class="card-badge badge-${v.status === 'available' ? 'available' : 'rented'}">
+          ${v.status === 'available' ? '● TERSEDIA' : '● DISEWA'}
+        </div>
+        <div class="card-type-badge">${v.type.toUpperCase()}</div>
+      </div>
+      <div class="card-body">
+        <div class="card-name">${v.name}</div>
+        <div class="card-plate">${v.plate} · ${v.year} · ${v.color}</div>
+        <div class="card-specs">
+          <div class="spec-item"><span class="spec-icon">⚙️</span><span class="spec-text">${v.cc}</span></div>
+          <div class="spec-item"><span class="spec-icon">⛽</span><span class="spec-text">${v.fuel}</span></div>
+          <div class="spec-item"><span class="spec-icon">📍</span><span class="spec-text">${v.km}</span></div>
+        </div>
+        <div class="card-footer">
+          <div class="price-wrap">
+            <div class="price-label">HARGA / HARI</div>
+            <div class="price-main">${v.pricePerDay.toFixed(5)}<span class="price-unit">BTC</span></div>
+          </div>
+          <div class="card-rating">★ ${v.rating}</div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function filterVehicles(type, el) {
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderVehicles(type);
+}
+
+// =============================================
+// RENTAL MODAL
+// =============================================
+function openRentalModal(vehicleId) {
+  const v = vehicles.find(x => x.id === vehicleId);
+  if (!v) return;
+  currentVehicle = v;
+
+  if (v.status === 'rented') {
+    showToast('warning','Kendaraan Tidak Tersedia','Kendaraan ini sedang disewa orang lain');
+    return;
+  }
+
+  document.getElementById('modalTitle').textContent = 'Sewa ' + v.name;
+  document.getElementById('modalSub').textContent = v.plate + ' · ' + v.cc + ' · OPNET Smart Contract';
+
+  // Default dates
+  const today = new Date();
+  const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate()+1);
+  const nextWeek = new Date(today); nextWeek.setDate(nextWeek.getDate()+3);
+  document.getElementById('startDate').value = tomorrow.toISOString().split('T')[0];
+  document.getElementById('endDate').value = nextWeek.toISOString().split('T')[0];
+
+  updateCostBreakdown();
+  document.getElementById('startDate').addEventListener('change', updateCostBreakdown);
+  document.getElementById('endDate').addEventListener('change', updateCostBreakdown);
+
+  // Contract code preview
+  document.getElementById('modalContractCode').innerHTML = generateContractPreview(v);
+
+  document.getElementById('rentalModal').classList.add('show');
+}
+
+function updateCostBreakdown() {
+  if (!currentVehicle) return;
+  const v = currentVehicle;
+  const start = new Date(document.getElementById('startDate').value);
+  const end = new Date(document.getElementById('endDate').value);
+  if (isNaN(start) || isNaN(end) || end <= start) {
+    document.getElementById('bkDays').textContent = '— hari';
+    document.getElementById('bkTotal').textContent = '—';
+    return;
+  }
+  const days = Math.ceil((end - start) / (1000*60*60*24));
+  const rental = v.pricePerDay * days;
+  const total = rental + v.deposit + 0.000002;
+  document.getElementById('bkDailyRate').textContent = v.pricePerDay.toFixed(6) + ' BTC';
+  document.getElementById('bkDays').textContent = days + ' hari';
+  document.getElementById('bkRentalFee').textContent = rental.toFixed(6) + ' BTC';
+  document.getElementById('bkDeposit').textContent = v.deposit.toFixed(6) + ' BTC';
+  document.getElementById('bkTotal').textContent = total.toFixed(6) + ' BTC';
+}
+
+function generateContractPreview(v) {
+  const contractId = '0x' + genHash().slice(0,8);
+  return `<span class="cm">// MotoChain Rental Contract · OPNET L2</span>
+<span class="kw">contract</span> <span class="fn">VehicleRental_${v.id.toUpperCase()}</span> {
+  <span class="kw">address</span> <span class="kw">public</span> owner = <span class="val">${contractId}...</span>;
+  <span class="kw">address</span> <span class="kw">public</span> renter;
+  <span class="kw">uint256</span> <span class="kw">public</span> deposit = <span class="val">${v.deposit} BTC</span>;
+  <span class="kw">uint256</span> <span class="kw">public</span> dailyRate = <span class="val">${v.pricePerDay} BTC</span>;
+  <span class="kw">bool</span> <span class="kw">public</span> isActive;
+  
+  <span class="kw">function</span> <span class="fn">startRental</span>(<span class="type">uint256</span> days) <span class="kw">payable</span> {
+    require(msg.value >= deposit + dailyRate * days);
+    renter = msg.sender; isActive = <span class="val">true</span>;
+    <span class="kw">emit</span> <span class="fn">RentalStarted</span>(renter, days);
+  }
+  
+  <span class="kw">function</span> <span class="fn">returnVehicle</span>() <span class="kw">external</span> {
+    require(msg.sender == renter && isActive);
+    payable(renter).transfer(deposit);
+    isActive = <span class="val">false</span>;
+    <span class="kw">emit</span> <span class="fn">RentalEnded</span>(renter);
+  }
+}`;
+}
+
+function confirmRental() {
+  const v = currentVehicle;
+  const name = document.getElementById('renterName').value.trim();
+  const phone = document.getElementById('renterPhone').value.trim();
+  const start = document.getElementById('startDate').value;
+  const end = document.getElementById('endDate').value;
+  const dest = document.getElementById('renterDest').value.trim();
+
+  if (!name || !phone || !start || !end) {
+    showToast('error','Form Tidak Lengkap','Mohon isi semua field yang diperlukan');
+    return;
+  }
+
+  const days = Math.ceil((new Date(end) - new Date(start)) / (1000*60*60*24));
+  if (days <= 0) { showToast('error','Tanggal Tidak Valid','Tanggal selesai harus setelah tanggal mulai'); return; }
+
+  const rentalFee = v.pricePerDay * days;
+  const total = rentalFee + v.deposit + 0.000002;
+
+  if (total > walletBalance) { showToast('error','Saldo Tidak Cukup','Saldo BTC tidak mencukupi untuk melakukan penyewaan'); return; }
+
+  closeModal('rentalModal');
+
+  // Show deploying toast
+  showToast('info','Deploying Smart Contract...','Mengirim transaksi ke OPNET L2 network');
+
+  setTimeout(() => {
+    const txHash = genHash();
+    const contractAddr = '0x' + genHash().slice(0,8) + '...' + genHash().slice(-4);
+    const rental = {
+      id: 'R' + Date.now(),
+      vehicleId: v.id,
+      vehicleName: v.name,
+      vehicleEmoji: v.emoji,
+      plate: v.plate,
+      renterName: name,
+      renterPhone: phone,
+      destination: dest,
+      startDate: start,
+      endDate: end,
+      days,
+      dailyRate: v.pricePerDay,
+      rentalFee,
+      deposit: v.deposit,
+      total,
+      status: 'active',
+      contractAddr,
+      txHash,
+      timestamp: new Date().toISOString(),
+    };
+    myRentals.unshift(rental);
+    v.status = 'rented';
+    walletBalance -= total;
+
+    addTx('RENT', `Sewa ${v.name} · ${days} hari`, rentalFee.toFixed(6) + ' BTC', txHash, '🏍');
+    addTx('DEPLOY', 'Contract: ' + contractAddr, '⬡ OPNET L2', genHash(), '⬡');
+    addTx('ESCROW', 'Deposit locked: ' + v.deposit.toFixed(6) + ' BTC', v.deposit.toFixed(6) + ' BTC', genHash(), '🔒');
+
+    showToast('success','Penyewaan Berhasil!','Contract deployed · BTC terkunci di escrow');
+    updateBlockchain();
+  }, 1800);
+}
+
+// =============================================
+// RETURN
+// =============================================
+function openReturnModal(rentalId) {
+  const rental = myRentals.find(r => r.id === rentalId);
+  if (!rental || rental.status !== 'active') return;
+  currentReturnRental = rental;
+
+  document.getElementById('retRentalFee').textContent = rental.rentalFee.toFixed(6) + ' BTC';
+  document.getElementById('retDeposit').textContent = rental.deposit.toFixed(6) + ' BTC';
+  document.getElementById('returnDetails').innerHTML = `
+    <span class="kw">Kontrak:</span> <span class="val">${rental.contractAddr}</span>
+    <br><span class="kw">Kendaraan:</span> <span class="val">${rental.vehicleName} (${rental.plate})</span>
+    <br><span class="kw">Penyewa:</span> <span class="val">${rental.renterName}</span>
+    <br><span class="kw">Periode:</span> <span class="val">${rental.startDate} → ${rental.endDate}</span>
+    <br><span class="kw">TX Sewa:</span> <span class="val">0x${rental.txHash.slice(0,12)}...</span>
+    <br><br><span class="cm">// Smart contract akan auto-settle dan refund deposit</span>
+  `;
+  document.getElementById('returnModal').classList.add('show');
+}
+
+function confirmReturn() {
+  const rental = currentReturnRental;
+  if (!rental) return;
+  closeModal('returnModal');
+  showToast('info','Memproses Pengembalian...','Smart contract sedang settle di OPNET L2');
+
+  setTimeout(() => {
+    rental.status = 'completed';
+    walletBalance += rental.deposit;
+    const v = vehicles.find(x => x.id === rental.vehicleId);
+    if (v) v.status = 'available';
+
+    addTx('RETURN', `Kembali: ${rental.vehicleName}`, '+' + rental.deposit.toFixed(6) + ' BTC', genHash(), '✅');
+    addTx('SETTLE', 'Deposit refunded to renter', rental.deposit.toFixed(6) + ' BTC', genHash(), '💰');
+
+    showToast('success','Kendaraan Dikembalikan!','Deposit BTC sudah dikembalikan ke wallet Anda');
+    renderDashboard();
+    updateBlockchain();
+  }, 1500);
+}
+
+// =============================================
+// DASHBOARD
+// =============================================
+function renderDashboard() {
+  const active = myRentals.filter(r => r.status === 'active');
+  const total = myRentals.reduce((s,r) => s + r.rentalFee, 0);
+  const deposit = active.reduce((s,r) => s + r.deposit, 0);
+
+  document.getElementById('myTotalRentals').textContent = myRentals.length;
+  document.getElementById('myActiveRentals').textContent = active.length;
+  document.getElementById('myTotalPaid').textContent = total.toFixed(5) + ' BTC';
+  document.getElementById('myDeposit').textContent = deposit.toFixed(5) + ' BTC';
+  document.getElementById('rentalCountBadge').textContent = myRentals.length;
+
+  const list = document.getElementById('rentalList');
+  if (!myRentals.length) {
+    list.innerHTML = '<div style="padding:40px;text-align:center;color:var(--text-4);font-family:var(--font-mono);font-size:12px">Belum ada riwayat penyewaan.<br>Mulai sewa kendaraan pertama Anda!</div>';
+  } else {
+    list.innerHTML = myRentals.map(r => `
+      <div class="rental-item" onclick="${r.status === 'active' ? "openReturnModal('" + r.id + "')" : ''}">
+        <div class="rental-emoji">${r.vehicleEmoji}</div>
+        <div class="rental-info">
+          <div class="rental-name">${r.vehicleName}</div>
+          <div class="rental-meta">
+            <span>${r.startDate} → ${r.endDate}</span>
+            <span>${r.days} hari</span>
+            <span style="font-family:var(--font-mono);font-size:9px;color:var(--text-4)">0x${r.txHash.slice(0,8)}...</span>
+          </div>
+        </div>
+        <div>
+          <div class="rental-amount">${r.rentalFee.toFixed(5)}</div>
+          <div class="rental-status status-${r.status}">${r.status.toUpperCase()}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  const contracts = document.getElementById('activeContracts');
+  if (!active.length) {
+    contracts.innerHTML = '<div style="color:var(--text-4);font-family:var(--font-mono);font-size:11px;text-align:center;padding:20px">Tidak ada kontrak aktif</div>';
+  } else {
+    contracts.innerHTML = active.map(r => `
+      <div style="background:var(--raised);border:1px solid rgba(16,185,129,0.2);border-radius:8px;padding:12px">
+        <div style="font-family:var(--font-mono);font-size:9px;color:var(--green);margin-bottom:8px;letter-spacing:1px">● ACTIVE CONTRACT</div>
+        <div style="font-family:var(--font-display);font-size:13px;font-weight:700;margin-bottom:6px">${r.vehicleName}</div>
+        <div style="font-family:var(--font-mono);font-size:9px;color:var(--text-3);margin-bottom:4px">${r.contractAddr}</div>
+        <div style="font-family:var(--font-mono);font-size:10px;color:var(--text-2)">Deposit terkunci: <span style="color:var(--amber)">${r.deposit.toFixed(6)} BTC</span></div>
+        <button onclick="openReturnModal('${r.id}')" style="margin-top:10px;width:100%;padding:7px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.2);border-radius:5px;color:var(--green);font-family:var(--font-mono);font-size:10px;cursor:pointer">
+          Kembalikan Kendaraan
+        </button>
+      </div>
+    `).join('');
+  }
+}
+
+// =============================================
+// BLOCKCHAIN EXPLORER
+// =============================================
+function addTx(type, action, value, hash, icon) {
+  const typeMap = {
+    'DEPLOY': { cls: 'tx-deploy', color: 'var(--amber)' },
+    'RENT': { cls: 'tx-rent', color: 'var(--green)' },
+    'RETURN': { cls: 'tx-return', color: 'var(--cyan)' },
+    'SETTLE': { cls: 'tx-payment', color: '#a78bfa' },
+    'ESCROW': { cls: 'tx-payment', color: '#a78bfa' },
+    'CANCEL': { cls: 'tx-cancel', color: 'var(--red)' },
+  };
+  const t = typeMap[type] || { cls: 'tx-deploy', color: 'var(--text-1)' };
+  const now = new Date().toLocaleTimeString('id');
+  allTxs.unshift({ type, action, value, hash: hash||genHash(), icon: icon||'⬡', cls: t.cls, color: t.color, time: now });
+  renderExplorer();
+  document.getElementById('txTotalCount').textContent = allTxs.length;
+}
+
+function renderExplorer() {
+  const grid = document.getElementById('txGrid');
+  if (!allTxs.length) {
+    grid.innerHTML = '<div style="color:var(--text-4);font-family:var(--font-mono);font-size:12px;text-align:center;padding:40px">Menunggu transaksi...</div>';
+    return;
+  }
+  grid.innerHTML = allTxs.slice(0, 20).map(tx => `
+    <div class="tx-card">
+      <div class="tx-type-icon ${tx.cls}" style="font-size:18px">${tx.icon}</div>
+      <div class="tx-info">
+        <div class="tx-action">${tx.type} · ${tx.action}</div>
+        <div class="tx-hash">TX: 0x${tx.hash.slice(0,16)}...${tx.hash.slice(-6)}</div>
+        <div class="tx-confirm">✓ CONFIRMED · OPNET L2</div>
+      </div>
+      <div class="tx-right">
+        <div class="tx-value" style="color:${tx.color}">${tx.value}</div>
+        <div class="tx-time">${tx.time}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function updateBlockchain() {
+  blockNumber += Math.floor(Math.random() * 3) + 1;
+  document.getElementById('blockNum').textContent = 'Block #' + blockNumber.toLocaleString();
+  renderBlockMonitor();
+}
+
+function renderBlockMonitor() {
+  const el = document.getElementById('blockMonitor');
+  if (!el) return;
+  const blocks = Array.from({length:4}, (_,i) => ({
+    num: blockNumber - i,
+    txs: Math.floor(Math.random()*12)+1,
+    gas: (1.5 + Math.random()*2).toFixed(1),
+  }));
+  el.innerHTML = blocks.map(b => `
+    <div class="monitor-block">
+      <div class="monitor-block-num">BLOCK #${b.num.toLocaleString()}</div>
+      <div class="monitor-block-row"><span class="k">TXs</span><span class="v">${b.txs}</span></div>
+      <div class="monitor-block-row"><span class="k">Gas</span><span class="v">${b.gas} Gwei</span></div>
+    </div>
+  `).join('');
+}
+
+// =============================================
+// SMART CONTRACT PAGE
+// =============================================
+const contractTabs = {
+  code: () => `
+    <div class="code-block">
+<span class="cm">// SPDX-License-Identifier: MIT</span>
+<span class="cm">// MotoChain Vehicle Rental Protocol v2.1</span>
+<span class="cm">// Deployed via OPNET MCP Agent · ai.opnet.org/mcp</span>
+<span class="cm">// Network: OPNET L2 (Bitcoin Layer 2)</span>
+
+<span class="kw">pragma solidity</span> ^<span class="val">0.8.20</span>;
+
+<span class="kw">import</span> <span class="str">"@openzeppelin/contracts/security/ReentrancyGuard.sol"</span>;
+<span class="kw">import</span> <span class="str">"@openzeppelin/contracts/access/Ownable.sol"</span>;
+<span class="kw">import</span> <span class="str">"@opnet/contracts/interfaces/IOPNET.sol"</span>;
+
+<span class="kw">contract</span> <span class="fn">MotoChainRental</span> <span class="kw">is</span> <span class="type">ReentrancyGuard</span>, <span class="type">Ownable</span> {
+    
+    <span class="kw">struct</span> <span class="type">Vehicle</span> {
+        <span class="type">string</span> vehicleId;
+        <span class="type">string</span> name;
+        <span class="type">string</span> plate;
+        <span class="type">uint256</span> pricePerDay;
+        <span class="type">uint256</span> depositAmount;
+        <span class="type">bool</span> isAvailable;
+        <span class="type">address</span> currentRenter;
+    }
+    
+    <span class="kw">struct</span> <span class="type">RentalContract</span> {
+        <span class="type">bytes32</span> contractId;
+        <span class="type">string</span> vehicleId;
+        <span class="type">address</span> renter;
+        <span class="type">uint256</span> startDate;
+        <span class="type">uint256</span> endDate;
+        <span class="type">uint256</span> totalAmount;
+        <span class="type">uint256</span> deposit;
+        <span class="type">RentalStatus</span> status;
+    }
+    
+    <span class="kw">enum</span> <span class="type">RentalStatus</span> {
+        PENDING, ACTIVE, COMPLETED, CANCELLED
+    }
+    
+    <span class="kw">mapping</span>(<span class="type">string</span> => <span class="type">Vehicle</span>) <span class="kw">public</span> vehicles;
+    <span class="kw">mapping</span>(<span class="type">bytes32</span> => <span class="type">RentalContract</span>) <span class="kw">public</span> rentals;
+    <span class="kw">mapping</span>(<span class="type">address</span> => <span class="type">bytes32</span>[]) <span class="kw">public</span> userRentals;
+    
+    <span class="kw">event</span> <span class="fn">VehicleRegistered</span>(<span class="type">string</span> vehicleId, <span class="type">uint256</span> price);
+    <span class="kw">event</span> <span class="fn">RentalStarted</span>(<span class="type">bytes32</span> contractId, <span class="type">address</span> renter, <span class="type">uint256</span> days);
+    <span class="kw">event</span> <span class="fn">RentalCompleted</span>(<span class="type">bytes32</span> contractId, <span class="type">uint256</span> depositReturned);
+    <span class="kw">event</span> <span class="fn">RentalCancelled</span>(<span class="type">bytes32</span> contractId, <span class="type">address</span> renter);
+    
+    <span class="kw">function</span> <span class="fn">registerVehicle</span>(
+        <span class="type">string</span> <span class="kw">memory</span> vehicleId,
+        <span class="type">string</span> <span class="kw">memory</span> name,
+        <span class="type">string</span> <span class="kw">memory</span> plate,
+        <span class="type">uint256</span> pricePerDay,
+        <span class="type">uint256</span> deposit
+    ) <span class="kw">external</span> <span class="fn">onlyOwner</span> {
+        vehicles[vehicleId] = Vehicle({
+            vehicleId: vehicleId, name: name, plate: plate,
+            pricePerDay: pricePerDay, depositAmount: deposit,
+            isAvailable: <span class="val">true</span>, currentRenter: address(<span class="val">0</span>)
+        });
+        <span class="kw">emit</span> <span class="fn">VehicleRegistered</span>(vehicleId, pricePerDay);
+    }
+    
+    <span class="kw">function</span> <span class="fn">startRental</span>(
+        <span class="type">string</span> <span class="kw">memory</span> vehicleId,
+        <span class="type">uint256</span> startDate,
+        <span class="type">uint256</span> endDate
+    ) <span class="kw">external payable nonReentrant</span> {
+        Vehicle storage v = vehicles[vehicleId];
+        require(v.isAvailable, <span class="str">"Vehicle not available"</span>);
+        <span class="type">uint256</span> days = (endDate - startDate) / <span class="val">1 days</span>;
+        <span class="type">uint256</span> rentalCost = v.pricePerDay * days;
+        <span class="type">uint256</span> totalRequired = rentalCost + v.depositAmount;
+        require(msg.value >= totalRequired, <span class="str">"Insufficient payment"</span>);
+        
+        <span class="type">bytes32</span> contractId = keccak256(abi.encodePacked(
+            vehicleId, msg.sender, block.timestamp
+        ));
+        
+        rentals[contractId] = RentalContract({
+            contractId: contractId, vehicleId: vehicleId,
+            renter: msg.sender, startDate: startDate, endDate: endDate,
+            totalAmount: rentalCost, deposit: v.depositAmount,
+            status: RentalStatus.ACTIVE
+        });
+        
+        v.isAvailable = <span class="val">false</span>;
+        v.currentRenter = msg.sender;
+        userRentals[msg.sender].push(contractId);
+        
+        <span class="kw">emit</span> <span class="fn">RentalStarted</span>(contractId, msg.sender, days);
+    }
+    
+    <span class="kw">function</span> <span class="fn">returnVehicle</span>(<span class="type">bytes32</span> contractId) <span class="kw">external nonReentrant</span> {
+        RentalContract storage r = rentals[contractId];
+        require(r.renter == msg.sender, <span class="str">"Not the renter"</span>);
+        require(r.status == RentalStatus.ACTIVE, <span class="str">"Not active"</span>);
+        
+        r.status = RentalStatus.COMPLETED;
+        vehicles[r.vehicleId].isAvailable = <span class="val">true</span>;
+        vehicles[r.vehicleId].currentRenter = address(<span class="val">0</span>);
+        
+        payable(msg.sender).transfer(r.deposit);
+        <span class="kw">emit</span> <span class="fn">RentalCompleted</span>(contractId, r.deposit);
+    }
+    
+    <span class="kw">function</span> <span class="fn">getRentalDetails</span>(<span class="type">bytes32</span> contractId) 
+        <span class="kw">external view returns</span> (<span class="type">RentalContract</span> <span class="kw">memory</span>) {
+        <span class="kw">return</span> rentals[contractId];
+    }
+    
+    <span class="kw">function</span> <span class="fn">getUserRentals</span>(<span class="type">address</span> user) 
+        <span class="kw">external view returns</span> (<span class="type">bytes32</span>[] <span class="kw">memory</span>) {
+        <span class="kw">return</span> userRentals[user];
+    }
+    
+    <span class="kw">receive</span>() <span class="kw">external payable</span> {}
+}
+    </div>
+  `,
+  abi: () => `
+    <div class="fn-cards">
+      ${[
+        { name:'registerVehicle', params:'string vehicleId\nstring name\nstring plate\nuint256 pricePerDay\nuint256 deposit', vis:'onlyOwner' },
+        { name:'startRental', params:'string vehicleId\nuint256 startDate\nuint256 endDate', vis:'payable' },
+        { name:'returnVehicle', params:'bytes32 contractId', vis:'public' },
+        { name:'cancelRental', params:'bytes32 contractId', vis:'public' },
+        { name:'getRentalDetails', params:'bytes32 contractId', vis:'view' },
+        { name:'getUserRentals', params:'address user', vis:'view' },
+        { name:'getVehicle', params:'string vehicleId', vis:'view' },
+        { name:'setVehicleStatus', params:'string vehicleId\nbool available', vis:'onlyOwner' },
+      ].map(f => `
+        <div class="fn-card">
+          <div class="fn-name">${f.name}()</div>
+          <div class="fn-params">${f.params.split('\n').map(p => `<span class="param-type">${p.split(' ')[0]}</span> ${p.split(' ').slice(1).join(' ')}`).join('<br>')}</div>
+          <span class="fn-visibility ${f.vis === 'payable' ? 'fn-payable' : f.vis === 'view' ? 'fn-view' : 'fn-public'}">${f.vis}</span>
+        </div>
+      `).join('')}
+    </div>
+  `,
+  deploy: () => `
+    <div style="display:flex;flex-direction:column;gap:14px">
+      ${[
+        ['Contract Name', 'MotoChainRental'],
+        ['Network', 'OPNET L2 (Bitcoin Layer 2)'],
+        ['MCP Agent', 'ai.opnet.org/mcp'],
+        ['Contract Address', '0x7f3a4b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7f'],
+        ['Deployed By', '0x9b2f3e8814a5c6d7f1e2b3c4d5e6f7a8b9c0d1'],
+        ['Block Number', blockNumber.toLocaleString()],
+        ['Compiler', 'Solidity 0.8.20'],
+        ['Optimization', 'Enabled (200 runs)'],
+        ['License', 'MIT'],
+        ['Audited', 'OpenZeppelin · Slither'],
+      ].map(([k,v]) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)">
+          <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-3)">${k}</span>
+          <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-1)">${v}</span>
+        </div>
+      `).join('')}
+    </div>
+  `,
+  events: () => `
+    <div style="display:flex;flex-direction:column;gap:10px">
+      ${[
+        { name:'VehicleRegistered', params:'string vehicleId, uint256 price', color:'var(--amber)' },
+        { name:'RentalStarted', params:'bytes32 contractId, address renter, uint256 days', color:'var(--green)' },
+        { name:'RentalCompleted', params:'bytes32 contractId, uint256 depositReturned', color:'var(--cyan)' },
+        { name:'RentalCancelled', params:'bytes32 contractId, address renter', color:'var(--red)' },
+        { name:'DepositReleased', params:'address renter, uint256 amount', color:'#a78bfa' },
+        { name:'PriceUpdated', params:'string vehicleId, uint256 newPrice', color:'var(--text-2)' },
+      ].map(e => `
+        <div class="fn-card" style="border-color:rgba(255,255,255,0.06)">
+          <div style="font-family:var(--font-mono);font-size:12px;color:${e.color};font-weight:700;margin-bottom:6px">event ${e.name}</div>
+          <div style="font-family:var(--font-mono);font-size:10px;color:var(--text-3)">(${e.params})</div>
+        </div>
+      `).join('')}
+    </div>
+  `
+};
+
+function switchContractTab(tab, el) {
+  document.querySelectorAll('.contract-tab').forEach(t => t.classList.remove('active'));
+  if (el) el.classList.add('active');
+  document.getElementById('contractContent').innerHTML = contractTabs[tab]();
+}
+
+function renderContractPage(tab, el) {
+  switchContractTab(tab, el || document.querySelector('.contract-tab'));
+}
+
+// =============================================
+// UTILS
+// =============================================
+function genHash() {
+  return Array.from({length:32}, () => Math.floor(Math.random()*256).toString(16).padStart(2,'0')).join('');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('show');
+}
+
+function showToast(type, title, desc) {
+  const icons = { success:'✅', error:'❌', info:'⬡', warning:'⚠️' };
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.innerHTML = `
+    <div class="toast-icon">${icons[type]}</div>
+    <div class="toast-text">
+      <div class="toast-title">${title}</div>
+      <div class="toast-desc">${desc}</div>
+    </div>
+  `;
+  container.appendChild(toast);
+  setTimeout(() => { toast.style.opacity='0'; toast.style.transform='translateX(20px)'; toast.style.transition='all 0.3s'; setTimeout(()=>toast.remove(), 300); }, 3500);
+}
+
+function showWalletInfo() {
+  showToast('info', 'Wallet Info', `Balance: ${walletBalance.toFixed(5)} BTC · OPNET L2`);
+}
+
+// =============================================
+// TICKER
+// =============================================
+function buildTicker() {
+  const items = [
+    ['OPNET MCP', 'CONNECTED'], ['Network', 'OPNET L2'], ['BTC/IDR', 'Rp 1,612,000,000'],
+    ['Block', blockNumber.toLocaleString()], ['Gas', '1.8 Gwei'], ['TPS', '1,243'],
+    ['Active Rentals', myRentals.filter(r=>r.status==='active').length],
+    ['Total Vehicles', vehicles.length], ['Available', vehicles.filter(v=>v.status==='available').length],
+    ['Finality', '~2s'], ['Contracts', '847 deployed'], ['Protocol', 'MotoChain v2.1'],
+  ];
+  const html = [...items,...items].map(([l,v]) => `
+    <div class="ticker-item">
+      <span class="ticker-label">${l}</span>
+      <span class="ticker-value">${v}</span>
+    </div>
+  `).join('');
+  document.getElementById('tickerInner').innerHTML = html;
+}
+
+// =============================================
+// LIVE UPDATES
+// =============================================
+setInterval(() => {
+  blockNumber += Math.floor(Math.random()*2)+1;
+  const gas = (1.2 + Math.random()*3).toFixed(1);
+  const tps = (1000 + Math.floor(Math.random()*500)).toLocaleString();
+  document.getElementById('blockNum').textContent = 'Block #' + blockNumber.toLocaleString();
+  document.getElementById('gasVal').textContent = gas + ' Gwei';
+  document.getElementById('tpsVal').textContent = tps;
+  if (document.getElementById('statTps')) document.getElementById('statTps').textContent = tps;
+  if (document.getElementById('statGas')) document.getElementById('statGas').textContent = gas + ' Gwei';
+  buildTicker();
+  renderBlockMonitor();
+}, 3000);
+
+// =============================================
+// INIT
+// =============================================
+// Set featured contract
+setTimeout(() => {
+  document.getElementById('featuredContract').textContent = '0x' + genHash().slice(0,8) + '...' + genHash().slice(0,6);
+}, 500);
+
+// Initial renders
+buildTicker();
+renderBlockMonitor();
+renderVehicles();
+
+// Seed a few fake initial txs for demo
+setTimeout(() => {
+  addTx('DEPLOY', 'MotoChainRental Contract initialized', '⬡ OPNET L2', genHash(), '⬡');
+  addTx('RENT', 'Honda CB150R · 3 hari', '0.00135 BTC', genHash(), '🏍');
+  addTx('RETURN', 'Yamaha NMAX 160 returned', '+0.0009 BTC', genHash(), '✅');
+}, 800);
+</script>
+</body>
+</html>
